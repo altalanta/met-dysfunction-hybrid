@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  met-hybrid:
+    build: .
+    container_name: met-dysfunction-hybrid
+    environment:
+      - PYTHONPATH=/app/src
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./results:/app/results
+      - ./figs:/app/figs
+      - ./logs:/app/logs
+    working_dir: /app
+    command: ["met-hybrid", "demo"]
+    
+  # Development service with interactive shell
+  met-hybrid-dev:
+    build: .
+    container_name: met-dysfunction-hybrid-dev
+    environment:
+      - PYTHONPATH=/app/src
+      - LOG_LEVEL=DEBUG
+    volumes:
+      - .:/app
+      - /app/.venv  # Exclude virtual environment from volume mount
+    working_dir: /app
+    command: ["bash"]
+    stdin_open: true
+    tty: true
+    
+  # Jupyter notebook service for analysis
+  jupyter:
+    build: .
+    container_name: met-hybrid-jupyter
+    environment:
+      - PYTHONPATH=/app/src
+    volumes:
+      - ./notebooks:/app/notebooks
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./figs:/app/figs
+    ports:
+      - "8888:8888"
+    working_dir: /app
+    command: >
+      bash -c "pip install jupyter &&
+               jupyter notebook --ip=0.0.0.0 --port=8888 --no-browser --allow-root
+               --NotebookApp.token='' --NotebookApp.password=''"
+
+networks:
+  default:
+    name: met-hybrid-network

@@ -1,0 +1,107 @@
+# Default configuration for met-dysfunction-hybrid
+
+# Data configuration
+data:
+  input_path: "data/raw/metabolic_data.csv"
+  output_path: "data/processed/prepared_data.csv"
+  # Synthetic data generation (used if input_path doesn't exist)
+  n_subjects: 100
+  n_timepoints: 50
+  study_duration_days: 180
+  species: "human"
+  diet_types: ["HC", "HF"]
+  random_seed: 42
+
+# Preprocessing configuration
+preprocessing:
+  # Outlier removal
+  outliers:
+    method: "iqr"
+    threshold: 3.0
+    by_group: "subject_id"
+  
+  # Missing value handling
+  missing_values:
+    strategy: "interpolate"
+    by_subject: true
+  
+  # Temporal alignment and normalization
+  resample_freq: "1D"  # Daily resampling
+  alignment_method: "baseline"
+  baseline_window: [0, 14]  # days
+  
+  # Columns to normalize by baseline
+  normalize_columns:
+    - "weight_kg"
+    - "leptin_ng_ml"
+    - "ghrelin_pg_ml"
+  
+  # Columns to standardize
+  standardize_columns:
+    - "kcal_in"
+    - "kcal_out"
+
+# Model configuration
+model:
+  target_columns:
+    - "weight_kg"
+    - "leptin_ng_ml"
+    - "ghrelin_pg_ml"
+  
+  # ODE parameter bounds
+  ode_parameter_bounds:
+    alpha_fat: [5000.0, 12000.0]
+    alpha_lean: [1000.0, 3000.0]
+    beta_fat: [1.0, 10.0]
+    beta_lean: [10.0, 40.0]
+    leptin_baseline: [0.5, 10.0]
+    leptin_fat_coeff: [0.1, 2.0]
+    ghrelin_baseline: [200.0, 2000.0]
+    ghrelin_decay: [0.01, 1.0]
+    ghrelin_meal_amp: [50.0, 500.0]
+    satiety_leptin_coeff: [0.05, 1.0]
+    satiety_ghrelin_coeff: [0.05, 1.0]
+    satiety_hc_coeff: [0.01, 0.5]
+    satiety_hf_coeff: [0.01, 0.5]
+  
+  # XGBoost parameters
+  xgb_params:
+    objective: "reg:squarederror"
+    max_depth: 3
+    learning_rate: 0.1
+    n_estimators: 100
+    subsample: 0.8
+    colsample_bytree: 0.8
+    reg_alpha: 0.1
+    reg_lambda: 1.0
+    random_state: 42
+    n_jobs: -1
+
+# Training configuration
+training:
+  fit_ode: true
+  fit_xgb: true
+  ode_method: "least_squares"
+  ode_max_iter: 100
+  xgb_validation_split: 0.2
+  xgb_early_stopping_rounds: 10
+  model_output_path: "models/hybrid_model.pkl"
+
+# Evaluation configuration
+evaluation:
+  cv_method: "group"  # 'kfold', 'group', 'stratified'
+  group_column: "study_id"
+  stratify_column: null
+  include_baselines: true
+  metrics:
+    - "rmse"
+    - "mae"
+    - "r2"
+    - "pearson_r"
+    - "bias"
+
+# Logging configuration
+logging:
+  level: "INFO"
+  format: "<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | {message}"
+  log_file: null
